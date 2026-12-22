@@ -10,6 +10,7 @@ import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.InteractionHand;
@@ -56,10 +57,19 @@ public class StunSlamClient implements ClientModInitializer {
         var inventory = client.player.getInventory();
 
         if (step == 0) {
-            if (!pressed || !(client.hitResult instanceof EntityHitResult)) return;
+            if (!pressed) return;
+            if (!(client.hitResult instanceof EntityHitResult)) {
+                message(client, "Stun Slam: nemíříš na cíl v dosahu");
+                return;
+            }
             int axeSlot = find(client, s -> s.is(ItemTags.AXES));
             maceSlot = find(client, s -> s.is(Items.MACE));
-            if (axeSlot < 0 || maceSlot < 0) return;
+            if (axeSlot < 0 || maceSlot < 0) {
+                message(client, axeSlot < 0 ? "Stun Slam: chybí sekera na hotbaru"
+                        : "Stun Slam: chybí mace na hotbaru");
+                return;
+            }
+            message(client, "Stun Slam!");
             originalSlot = inventory.getSelectedSlot();
             inventory.setSelectedSlot(axeSlot);
             attack(client);
@@ -76,6 +86,10 @@ public class StunSlamClient implements ClientModInitializer {
                 step = 0;
             }
         }
+    }
+
+    private static void message(Minecraft client, String text) {
+        client.player.sendOverlayMessage(Component.literal(text));
     }
 
     private static int find(Minecraft client, Predicate<ItemStack> match) {
